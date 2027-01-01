@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Classmates Hub — School Friends, Notice Board &amp; Help Box</title>
+  <meta name="description" content="A simple website to upload school friends' profiles, share announcements on the notice board, and ask for help in the help box." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23186d7d'/%3E%3Ctext x='16' y='21' font-size='16' font-family='sans-serif' font-weight='700' text-anchor='middle' fill='white'%3EC%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="site-header">
+      <div class="container header-inner">
+        <div class="header-top">
+          <div class="brand">
+            <h1>Classmates Hub</h1>
+            <p class="subtitle">School friends directory, notice board &amp; help box</p>
+          </div>
+          <button id="quickAddBtn" type="button" class="btn btn-primary">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+            </svg>
+            <span id="quickAddLabel">Add Friend</span>
+          </button>
+        </div>
+
+        <nav class="tabs" aria-label="Main sections">
+          <button type="button" class="tab-btn is-active" data-tab="friends" id="tab-friends" aria-selected="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z" />
+            </svg>
+            <span>Friends</span>
+            <span id="count-friends" class="count-pill">0</span>
+          </button>
+
+          <button type="button" class="tab-btn" data-tab="notices" id="tab-notices" aria-selected="false">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10.34 15.84c-.688-.06-1.386-.09-2.09-.09H7.5a4.5 4.5 0 1 1 0-9h.75c.704 0 1.402-.03 2.09-.09m0 9.18c.253.962.584 1.892.985 2.783.247.55.06 1.21-.463 1.511l-.657.38c-.551.318-1.26.117-1.527-.461a20.845 20.845 0 0 1-1.44-4.282m3.102.069a18.03 18.03 0 0 1-.59-4.59c0-1.586.205-3.124.59-4.59m0 9.18a23.848 23.848 0 0 1 8.835 2.535M10.34 6.66a23.847 23.847 0 0 0 8.835-2.535m0 0A23.74 23.74 0 0 0 18.795 3m.38 1.125a23.91 23.91 0 0 1 1.014 5.395m-1.014 8.855c-.118.38-.245.754-.38 1.125m.38-1.125a23.91 23.91 0 0 0 1.014-5.395m0-3.46c.495.413.811 1.035.811 1.73 0 .695-.316 1.317-.811 1.73m0-3.46a24.347 24.347 0 0 1 0 3.46" />
+            </svg>
+            <span>Notice Board</span>
+            <span id="count-notices" class="count-pill">0</span>
+          </button>
+
+          <button type="button" class="tab-btn" data-tab="help" id="tab-help" aria-selected="false">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 5.25h.008v.008H12v-.008Z" />
+            </svg>
+            <span>Help Box</span>
+            <span id="count-help" class="count-pill">0</span>
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <main class="container main-content">
+      <!-- Friends Tab -->
+      <section id="panel-friends" class="panel" aria-labelledby="tab-friends">
+        <div class="toolbar">
+          <div class="search-wrap">
+            <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+            </svg>
+            <input id="friendSearch" type="search" class="input search-input" placeholder="Search by name, nickname, city, or memory..." />
+          </div>
+          <select id="batchFilter" class="input batch-select" aria-label="Filter by class or batch">
+            <option value="">All classes &amp; batches</option>
+          </select>
+        </div>
+
+        <div id="friendsGrid" class="friends-grid"></div>
+
+        <div id="friendsEmpty" class="empty-state hidden">
+          <p class="empty-title">No school friends found</p>
+          <p class="empty-desc">Try a different search or upload a friend's information.</p>
+          <button type="button" class="btn btn-primary" onclick="openFriendModal()">Add First Friend</button>
+        </div>
+      </section>
+
+      <!-- Notice Board Tab -->
+      <section id="panel-notices" class="panel hidden" aria-labelledby="tab-notices">
+        <div id="noticeFilters" class="chip-row" role="group" aria-label="Filter notices">
+          <button type="button" data-cat="All" class="chip is-active">All</button>
+          <button type="button" data-cat="Pinned" class="chip">Pinned</button>
+          <button type="button" data-cat="Event" class="chip">Event</button>
+          <button type="button" data-cat="Reunion" class="chip">Reunion</button>
+          <button type="button" data-cat="General" class="chip">General</button>
+          <button type="button" data-cat="Urgent" class="chip">Urgent</button>
+        </div>
+
+        <div id="noticesList" class="stack"></div>
+
+        <div id="noticesEmpty" class="empty-state hidden">
+          <p class="empty-title">No notices here yet</p>
+          <p class="empty-desc">Post an announcement, reunion date, or update for your classmates.</p>
+          <button type="button" class="btn btn-primary" onclick="openNoticeModal()">Post a Notice</button>
+        </div>
+      </section>
+
+      <!-- Help Box Tab -->
+      <section id="panel-help" class="panel hidden" aria-labelledby="tab-help">
+        <div class="help-layout">
+          <div class="card help-form-card">
+            <h2>Drop a message in the Help Box</h2>
+            <p class="muted small">Ask a question, request a classmate's contact, or report a correction.</p>
+
+            <form id="helpForm" class="form-stack" novalidate>
+              <div class="field">
+                <label for="helpName">Your name <span class="muted normal">(optional)</span></label>
+                <input id="helpName" type="text" class="input" maxlength="60" placeholder="Leave blank to post anonymously" />
+              </div>
+
+              <div class="field">
+                <label for="helpTopic">Topic</label>
+                <select id="helpTopic" class="input">
+                  <option value="Contact Info">Looking for a classmate</option>
+                  <option value="Study / Notes">Study / old notes</option>
+                  <option value="Event Help">Event or reunion help</option>
+                  <option value="Correction">Profile / notice correction</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="helpMessage">How can we help? <span class="req">*</span></label>
+                <textarea id="helpMessage" rows="4" class="input textarea" required maxlength="600" placeholder="Write your question or request clearly..."></textarea>
+                <p id="helpError" class="error-text hidden"></p>
+              </div>
+
+              <button type="submit" class="btn btn-primary btn-full">Send to Help Box</button>
+            </form>
+          </div>
+
+          <div class="help-list-col">
+            <div class="section-row">
+              <h2>Requests &amp; Q&amp;A</h2>
+              <div id="helpFilters" class="chip-row compact" role="group" aria-label="Filter help requests">
+                <button type="button" data-status="all" class="chip is-active">All</button>
+                <button type="button" data-status="open" class="chip">Open</button>
+                <button type="button" data-status="resolved" class="chip">Resolved</button>
+              </div>
+            </div>
+
+            <div id="helpList" class="stack"></div>
+
+            <div id="helpEmpty" class="empty-state hidden">
+              <p class="empty-title">No help requests yet</p>
+              <p class="empty-desc">Submitted questions and requests will show up here.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <p>Saved locally in your browser. Export a backup anytime to share with classmates.</p>
+        <div class="footer-actions">
+          <button id="exportBtn" type="button" class="btn btn-outline btn-sm">Export JSON</button>
+          <label for="importInput" class="btn btn-outline btn-sm file-btn">
+            Import JSON
+            <input id="importInput" type="file" accept="application/json" class="sr-only" />
+          </label>
+          <button id="resetBtn" type="button" class="btn btn-ghost-danger btn-sm">Reset Demo</button>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Friend Add/Edit Modal -->
+  <div id="friendModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="friendModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="friendModalTitle">Add School Friend</h2>
+        <button type="button" class="icon-btn" onclick="closeModal('friendModal')" aria-label="Close">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+
+      <form id="friendForm" class="form-stack" novalidate>
+        <input id="friendId" type="hidden" />
+
+        <div class="photo-row">
+          <div class="photo-preview">
+            <img id="photoPreviewImg" alt="Friend preview" class="hidden" />
+            <span id="photoPreviewPlaceholder">Photo</span>
+          </div>
+          <div>
+            <div class="inline-actions">
+              <label for="friendPhoto" class="btn btn-secondary btn-sm file-btn">
+                Upload Photo
+                <input id="friendPhoto" type="file" accept="image/*" class="sr-only" />
+              </label>
+              <button id="removePhotoBtn" type="button" class="btn btn-text-danger btn-sm hidden">Remove</button>
+            </div>
+            <p class="muted tiny mt-1">Optional. JPG, PNG or WebP (auto-resized).</p>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="friendName">Full name <span class="req">*</span></label>
+            <input id="friendName" type="text" class="input" required maxlength="80" placeholder="e.g. Aarav Sharma" />
+          </div>
+          <div class="field">
+            <label for="friendNickname">Nickname</label>
+            <input id="friendNickname" type="text" class="input" maxlength="40" placeholder="e.g. Aaru" />
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="friendBatch">Class / Batch <span class="req">*</span></label>
+            <input id="friendBatch" type="text" class="input" required maxlength="40" placeholder="e.g. 10-A (2024)" />
+          </div>
+          <div class="field">
+            <label for="friendCity">City</label>
+            <input id="friendCity" type="text" class="input" maxlength="60" placeholder="e.g. Jaipur" />
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="friendContact">Phone / Email / Social</label>
+            <input id="friendContact" type="text" class="input" maxlength="100" placeholder="e.g. aarav@example.com" />
+          </div>
+          <div class="field">
+            <label for="friendBirthday">Birthday</label>
+            <input id="friendBirthday" type="text" class="input" maxlength="30" placeholder="e.g. 14 May" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="friendBio">About / Favorite school memory</label>
+          <textarea id="friendBio" rows="3" class="input textarea" maxlength="400" placeholder="Sports team captain, always shared tiffin during lunch..."></textarea>
+        </div>
+
+        <p id="friendError" class="error-text hidden"></p>
+
+        <div class="modal-foot">
+          <button type="button" class="btn btn-outline" onclick="closeModal('friendModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Friend</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Friend Detail Modal -->
+  <div id="friendDetailModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="detailName">
+    <div class="modal-card modal-card-sm">
+      <div id="friendDetailBody"></div>
+    </div>
+  </div>
+
+  <!-- Notice Modal -->
+  <div id="noticeModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="noticeModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="noticeModalTitle">Post a Notice</h2>
+        <button type="button" class="icon-btn" onclick="closeModal('noticeModal')" aria-label="Close">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+
+      <form id="noticeForm" class="form-stack" novalidate>
+        <input id="noticeId" type="hidden" />
+
+        <div class="field">
+          <label for="noticeTitle">Title <span class="req">*</span></label>
+          <input id="noticeTitle" type="text" class="input" required maxlength="100" placeholder="e.g. Weekend School Reunion Picnic" />
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="noticeCategory">Category</label>
+            <select id="noticeCategory" class="input">
+              <option value="General">General</option>
+              <option value="Event">Event</option>
+              <option value="Reunion">Reunion</option>
+              <option value="Urgent">Urgent</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="noticeAuthor">Posted by</label>
+            <input id="noticeAuthor" type="text" class="input" maxlength="60" placeholder="e.g. Priya Verma" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="noticeBody">Message <span class="req">*</span></label>
+          <textarea id="noticeBody" rows="4" class="input textarea" required maxlength="800" placeholder="Share date, time, location, or details..."></textarea>
+        </div>
+
+        <label class="checkbox-label">
+          <input id="noticePinned" type="checkbox" />
+          Pin this notice to the top of the board
+        </label>
+
+        <p id="noticeError" class="error-text hidden"></p>
+
+        <div class="modal-foot">
+          <button type="button" class="btn btn-outline" onclick="closeModal('noticeModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Notice</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
