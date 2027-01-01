@@ -838,8 +838,6 @@ document.getElementById('importInput').addEventListener('change', (e) => {
               nickname: String(f.nickname || '').slice(0, 40),
               batch: String(f.batch || 'General').slice(0, 40),
               city: String(f.city || '').slice(0, 60),
-              contact: String(f.contact || '').slice(0, 100),
-              birthday: String(f.birthday || '').slice(0, 30),
               bio: String(f.bio || '').slice(0, 400),
               photo: safeImageSrc(f.photo)
             })).filter((f) => f.name.trim())
