@@ -65,7 +65,7 @@ async function loadAllData(silent = false) {
   }
   try {
     const [friends, notices, helpRows] = await Promise.all([
-      sbFetch('/friends?select=*&order=created_at.desc'),
+      sbFetch('/friends?select=id,name,nickname,batch,city,bio,photo,created_at&order=created_at.desc'),
       sbFetch('/notices?select=*&order=pinned.desc,created_at.desc'),
       sbFetch('/help_requests?select=*,help_replies(*)&order=created_at.desc')
     ]);
@@ -671,8 +671,6 @@ document.getElementById('friendForm').addEventListener('submit', async (e) => {
     nickname: document.getElementById('friendNickname').value.trim(),
     batch,
     city: document.getElementById('friendCity').value.trim(),
-    contact: document.getElementById('friendContact').value.trim(),
-    birthday: document.getElementById('friendBirthday').value.trim(),
     bio: document.getElementById('friendBio').value.trim(),
     photo: safeImageSrc(currentPhotoData)
   };
