@@ -13,11 +13,14 @@
   const signIn = async (email,password) => { const data = await request('/auth/v1/token?grant_type=password',{email,password}); save(data); profile = await getProfile(); emit(); };
   const signUp = async (email,password,name) => { const data = await request('/auth/v1/signup',{email,password,data:{display_name:name}}); if (!data.access_token) throw new Error('Account created. Verify your email, then sign in.'); save(data); profile = await getProfile(); emit(); };
   const signOut = async () => { try { if (session?.access_token) await fetch(url + '/auth/v1/logout',{method:'POST',headers:{apikey:key,Authorization:'Bearer ' + session.access_token}}); } finally { save(null); profile=null; emit(); } };
-  document.addEventListener('DOMContentLoaded', () => {
+  const initAuth = () => {
+    setMode('signin');
     document.getElementById('authModeToggle').addEventListener('click', () => setMode(mode === 'signin' ? 'signup' : 'signin'));
     document.getElementById('signOutBtn').addEventListener('click', signOut);
     document.getElementById('authForm').addEventListener('submit', async e => { e.preventDefault(); const error=document.getElementById('authError'), button=document.getElementById('authSubmit'); error.classList.add('hidden'); button.disabled=true; try { const email=document.getElementById('authEmail').value.trim().toLowerCase(), password=document.getElementById('authPassword').value; if (mode==='signup') await signUp(email,password,document.getElementById('authName').value.trim()); else await signIn(email,password); } catch(err) { error.textContent=err.message; error.classList.remove('hidden'); } finally { button.disabled=false; } });
     session=read(); (async()=>{ if(session?.access_token){ try { profile=await getProfile(); if(!profile) throw new Error('Profile missing'); } catch { save(null); profile=null; } } emit(); })();
-  });
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initAuth, { once: true });
+  else initAuth();
   window.classmateAuth = { accessToken:()=>session?.access_token || null, isSignedIn:()=>Boolean(session?.access_token && session?.user), isAdmin:()=>profile?.role==='admin' };
 })();
