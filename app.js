@@ -1,56 +1,7 @@
 const STORAGE_KEY = 'classmates_hub_v1';
 
 const DEFAULT_DATA = {
-  friends: [
-    {
-      id: 'f1',
-      name: 'Aarav Sharma',
-      nickname: 'Aaru',
-      batch: '10-A (2024)',
-      city: 'Jaipur',
-      contact: 'aarav.sharma@example.com',
-      birthday: '14 May',
-      bio: 'Football team captain and always brought extra parathas during lunch break. Still loves sketching in his free time.',
-      photo: '',
-      createdAt: Date.now() - 86400000 * 6
-    },
-    {
-      id: 'f2',
-      name: 'Meera Nair',
-      nickname: 'Mimi',
-      batch: '10-A (2024)',
-      city: 'Kochi',
-      contact: '@meera.nair',
-      birthday: '22 August',
-      bio: 'Best notes in science class! Organized our farewell slideshow and still keeps in touch with everyone on weekends.',
-      photo: '',
-      createdAt: Date.now() - 86400000 * 5
-    },
-    {
-      id: 'f3',
-      name: 'Rohan Verma',
-      nickname: 'Rocky',
-      batch: '10-B (2024)',
-      city: 'Pune',
-      contact: '+91 98000 00112',
-      birthday: '03 December',
-      bio: 'Quiz club winner and class prankster. Unbeatable at table tennis during free periods.',
-      photo: '',
-      createdAt: Date.now() - 86400000 * 3
-    },
-    {
-      id: 'f4',
-      name: 'Ananya Gupta',
-      nickname: 'Anu',
-      batch: '12-C (2025)',
-      city: 'Lucknow',
-      contact: 'ananya.g@example.com',
-      birthday: '09 February',
-      bio: 'School choir lead and avid reader. Always ready to help classmates before board exams.',
-      photo: '',
-      createdAt: Date.now() - 86400000 * 2
-    }
-  ],
+  friends: [],
   notices: [
     {
       id: 'n1',
@@ -142,11 +93,24 @@ function loadState() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return clone(DEFAULT_DATA);
     const parsed = JSON.parse(raw);
-    return {
+    const data = {
       friends: Array.isArray(parsed.friends) ? parsed.friends : [],
       notices: Array.isArray(parsed.notices) ? parsed.notices : [],
       help: Array.isArray(parsed.help) ? parsed.help : []
     };
+    const cleanupKey = STORAGE_KEY + '_trial_friends_cleared';
+    if (!localStorage.getItem(cleanupKey)) {
+      const trialFriends = {
+        f1: 'Aarav Sharma',
+        f2: 'Meera Nair',
+        f3: 'Rohan Verma',
+        f4: 'Ananya Gupta'
+      };
+      data.friends = data.friends.filter((f) => !(f && trialFriends[f.id] === f.name));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      localStorage.setItem(cleanupKey, '1');
+    }
+    return data;
   } catch {
     return clone(DEFAULT_DATA);
   }
