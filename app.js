@@ -934,9 +934,12 @@ async function loadAdminDashboard() {
   const list = document.getElementById('adminMembersList');
   list.textContent = 'Loading members...';
   try {
-    const members = await sbFetch('/member_profiles?select=id,display_name,role,created_at&order=created_at.desc');
+    const members = await sbFetch('/rpc/admin_list_members', {
+      method: 'POST',
+      body: JSON.stringify({})
+    });
     document.getElementById('adminMembersCount').textContent = members.length;
-    list.innerHTML = members.map(m => '<div class="admin-member"><div><strong>' + escapeHtml(m.display_name || 'Unnamed member') + '</strong><p class="muted tiny">' + escapeHtml(m.role) + ' · Joined ' + formatDate(m.created_at) + '</p></div><span class="badge ' + (m.role === 'admin' ? 'badge-event' : 'badge-general') + '">' + escapeHtml(m.role) + '</span></div>').join('') || '<p class="muted small">No members found.</p>';
+    list.innerHTML = members.map(m => '<div class="admin-member"><div><strong>' + escapeHtml(m.display_name || 'Unnamed member') + '</strong><p class="muted tiny">' + escapeHtml(m.email || 'No email') + '</p><p class="muted tiny">' + escapeHtml(m.role) + ' · Joined ' + formatDate(m.created_at) + '</p></div><span class="badge ' + (m.role === 'admin' ? 'badge-event' : 'badge-general') + '">' + escapeHtml(m.role) + '</span></div>').join('') || '<p class="muted small">No registered members found.</p>';
   } catch (error) { list.innerHTML = '<p class="error-text">Could not load members. Check the database migration and admin role.</p>'; }
 }
 window.addEventListener('classmate-auth-ready', (event) => {
