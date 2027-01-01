@@ -157,14 +157,14 @@
 
     <footer class="site-footer">
       <div class="container footer-inner">
-        <p>Saved locally in your browser. Export a backup anytime to share with classmates.</p>
+        <p id="syncStatus">Connected to Supabase — changes are shared live with everyone.</p>
         <div class="footer-actions">
+          <button id="refreshBtn" type="button" class="btn btn-outline btn-sm">Refresh</button>
           <button id="exportBtn" type="button" class="btn btn-outline btn-sm">Export JSON</button>
           <label for="importInput" class="btn btn-outline btn-sm file-btn">
             Import JSON
             <input id="importInput" type="file" accept="application/json" class="sr-only" />
           </label>
-          <button id="resetBtn" type="button" class="btn btn-ghost-danger btn-sm">Reset Demo</button>
         </div>
       </div>
     </footer>

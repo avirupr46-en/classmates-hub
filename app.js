@@ -1,71 +1,7 @@
-const STORAGE_KEY = 'classmates_hub_v1';
-
-const DEFAULT_DATA = {
-  friends: [],
-  notices: [
-    {
-      id: 'n1',
-      title: 'School Reunion Picnic — Sunday, 18 January',
-      category: 'Reunion',
-      author: 'Meera Nair',
-      body: 'We are planning a casual picnic at Central Park Lawn from 10:30 AM to 3:00 PM. Bring a snack to share and your old school photos if you have them!',
-      pinned: true,
-      createdAt: Date.now() - 86400000 * 4
-    },
-    {
-      id: 'n2',
-      title: 'Upload your updated contact & city',
-      category: 'General',
-      author: 'Aarav Sharma',
-      body: 'A few classmates have moved for college or work. Please add your current city and email/handle under the Friends tab so we stay connected.',
-      pinned: false,
-      createdAt: Date.now() - 86400000 * 2
-    },
-    {
-      id: 'n3',
-      title: 'Annual Group Photo Frame Collection',
-      category: 'Event',
-      author: 'Rohan Verma',
-      body: 'Let us know in the Help Box if you still need a copy of the farewell group photo so we can print the exact number of copies together.',
-      pinned: false,
-      createdAt: Date.now() - 86400000 * 1
-    }
-  ],
-  help: [
-    {
-      id: 'h1',
-      name: 'Karan Patel',
-      topic: 'Contact Info',
-      message: "Does anyone have Kabir's new email or handle from Batch 10-B? We lost touch after exams.",
-      status: 'open',
-      createdAt: Date.now() - 86400000 * 2,
-      replies: [
-        {
-          id: 'r1',
-          author: 'Rohan Verma',
-          text: 'I think he changed his phone number. Will ask his cousin and update here soon!',
-          createdAt: Date.now() - 86400000 * 1
-        }
-      ]
-    },
-    {
-      id: 'h2',
-      name: 'Anonymous',
-      topic: 'Event Help',
-      message: "Can someone share the exact gate number for Sunday's reunion picnic?",
-      status: 'resolved',
-      createdAt: Date.now() - 86400000 * 3,
-      replies: [
-        {
-          id: 'r2',
-          author: 'Meera Nair',
-          text: 'Gate 2 near the fountain! Look for the blue banner.',
-          createdAt: Date.now() - 86400000 * 2.5
-        }
-      ]
-    }
-  ]
-};
+// Supabase public configuration (safe for frontend; never use a service_role/secret key here)
+const SUPABASE_URL = 'https://cycwqudnrvoqikhcyhxo.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_xY5-wTN9XGgUpLIgk_llNw_uHAltBaA';
+const REST_BASE = `${SUPABASE_URL}/rest/v1`;
 
 const AVATAR_TONES = [
   'hsl(192, 68%, 29%)',
@@ -76,7 +12,12 @@ const AVATAR_TONES = [
   'hsl(42, 64%, 38%)'
 ];
 
-let state = loadState();
+let state = {
+  friends: [],
+  notices: [],
+  help: []
+};
+let isLoading = true;
 let activeTab = 'friends';
 let noticeCategoryFilter = 'All';
 let helpStatusFilter = 'all';
@@ -84,43 +25,75 @@ let currentPhotoData = '';
 let toastTimer = null;
 let pendingConfirm = null;
 
-function clone(obj) {
-  return JSON.parse(JSON.stringify(obj));
-}
-
-function loadState() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return clone(DEFAULT_DATA);
-    const parsed = JSON.parse(raw);
-    const data = {
-      friends: Array.isArray(parsed.friends) ? parsed.friends : [],
-      notices: Array.isArray(parsed.notices) ? parsed.notices : [],
-      help: Array.isArray(parsed.help) ? parsed.help : []
-    };
-    const cleanupKey = STORAGE_KEY + '_trial_friends_cleared';
-    if (!localStorage.getItem(cleanupKey)) {
-      const trialFriends = {
-        f1: 'Aarav Sharma',
-        f2: 'Meera Nair',
-        f3: 'Rohan Verma',
-        f4: 'Ananya Gupta'
-      };
-      data.friends = data.friends.filter((f) => !(f && trialFriends[f.id] === f.name));
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-      localStorage.setItem(cleanupKey, '1');
+async function sbFetch(path, options = {}) {
+  const res = await fetch(REST_BASE + path, {
+    ...options,
+    headers: {
+      apikey: SUPABASE_PUBLISHABLE_KEY,
+      'Content-Type': 'application/json',
+      ...(options.headers || {})
     }
-    return data;
-  } catch {
-    return clone(DEFAULT_DATA);
+  });
+  const text = await res.text();
+  let data = null;
+  if (text) {
+    try {
+      data = JSON.parse(text);
+    } catch {
+      data = null;
+    }
   }
+  if (!res.ok) {
+    const msg = (data && (data.message || data.error_description || data.hint)) || `Request failed (${res.status})`;
+    throw new Error(msg);
+  }
+  return data;
 }
 
-function saveState() {
+function setSyncStatus(text, isError = false) {
+  const el = document.getElementById('syncStatus');
+  if (!el) return;
+  el.textContent = text;
+  el.style.color = isError ? 'var(--danger)' : '';
+}
+
+async function loadAllData(silent = false) {
+  if (!silent) {
+    isLoading = true;
+    setSyncStatus('Loading shared data from Supabase...');
+  }
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  } catch {
-    showToast('Storage is full — try a smaller photo.');
+    const [friends, notices, helpRows] = await Promise.all([
+      sbFetch('/friends?select=*&order=created_at.desc'),
+      sbFetch('/notices?select=*&order=pinned.desc,created_at.desc'),
+      sbFetch('/help_requests?select=*,help_replies(*)&order=created_at.desc')
+    ]);
+
+    state.friends = Array.isArray(friends) ? friends : [];
+    state.notices = Array.isArray(notices) ? notices : [];
+    state.help = Array.isArray(helpRows)
+      ? helpRows.map((row) => ({
+          id: row.id,
+          name: row.name,
+          topic: row.topic,
+          message: row.message,
+          status: row.status,
+          created_at: row.created_at,
+          replies: Array.isArray(row.help_replies)
+            ? [...row.help_replies].sort((a, b) => new Date(a.created_at) - new Date(b.created_at))
+            : []
+        }))
+      : [];
+
+    isLoading = false;
+    setSyncStatus('Connected to Supabase — changes are shared live with everyone.');
+    renderAll();
+    if (silent) showToast('Synced latest data');
+  } catch (err) {
+    isLoading = false;
+    setSyncStatus('Could not reach Supabase. Click Refresh to try again.', true);
+    renderAll();
+    showToast('Database error: ' + err.message);
   }
 }
 
@@ -133,8 +106,10 @@ function escapeHtml(str) {
     .replace(/'/g, '&#39;');
 }
 
-function uid(prefix) {
-  return prefix + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+function safeImageSrc(src) {
+  const s = String(src || '').trim();
+  if (s.startsWith('data:image/') || s.startsWith('https://')) return s;
+  return '';
 }
 
 function formatDate(ts) {
@@ -163,7 +138,7 @@ function showToast(msg) {
   el.textContent = msg;
   el.classList.add('is-visible');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('is-visible'), 2400);
+  toastTimer = setTimeout(() => el.classList.remove('is-visible'), 2600);
 }
 
 function confirmAction(key, btn, label, onConfirm) {
@@ -216,8 +191,9 @@ function updateBatchOptions() {
 
 function renderAvatar(friend, isLarge = false) {
   const cls = isLarge ? 'avatar avatar-lg' : 'avatar';
-  if (friend.photo) {
-    return `<img src="${escapeHtml(friend.photo)}" alt="${escapeHtml(friend.name)}" class="${cls}" />`;
+  const safeSrc = safeImageSrc(friend.photo);
+  if (safeSrc) {
+    return `<img src="${escapeHtml(safeSrc)}" alt="${escapeHtml(friend.name)}" class="${cls}" />`;
   }
   return `<div class="${cls}" style="background:${getTone(friend.name)}">${escapeHtml(getInitials(friend.name))}</div>`;
 }
@@ -227,16 +203,22 @@ function renderFriends() {
   const q = document.getElementById('friendSearch').value.trim().toLowerCase();
   const batch = document.getElementById('batchFilter').value;
 
+  const grid = document.getElementById('friendsGrid');
+  const empty = document.getElementById('friendsEmpty');
+
+  if (isLoading) {
+    empty.classList.add('hidden');
+    grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1"><p class="muted small">Loading friends...</p></div>';
+    return;
+  }
+
   const filtered = state.friends
     .filter((f) => {
       if (batch && f.batch !== batch) return false;
       if (!q) return true;
       return [f.name, f.nickname, f.batch, f.city, f.bio, f.contact].join(' ').toLowerCase().includes(q);
     })
-    .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-
-  const grid = document.getElementById('friendsGrid');
-  const empty = document.getElementById('friendsEmpty');
+    .sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
 
   if (filtered.length === 0) {
     grid.innerHTML = '';
@@ -270,7 +252,7 @@ function renderFriends() {
 }
 
 function openFriendDetail(id) {
-  const f = state.friends.find((x) => x.id === id);
+  const f = state.friends.find((x) => String(x.id) === String(id));
   if (!f) return;
   document.getElementById('friendDetailBody').innerHTML = `
     <div class="modal-head">
@@ -311,7 +293,7 @@ function openFriendDetail(id) {
 function openFriendModal(id = '') {
   document.getElementById('friendForm').reset();
   document.getElementById('friendError').classList.add('hidden');
-  const existing = id ? state.friends.find((f) => f.id === id) : null;
+  const existing = id ? state.friends.find((f) => String(f.id) === String(id)) : null;
 
   document.getElementById('friendModalTitle').textContent = existing ? 'Edit Friend Information' : 'Add School Friend';
   document.getElementById('friendId').value = existing ? existing.id : '';
@@ -333,8 +315,9 @@ function syncPhotoPreview() {
   const img = document.getElementById('photoPreviewImg');
   const ph = document.getElementById('photoPreviewPlaceholder');
   const rm = document.getElementById('removePhotoBtn');
-  if (currentPhotoData) {
-    img.src = currentPhotoData;
+  const safeSrc = safeImageSrc(currentPhotoData);
+  if (safeSrc) {
+    img.src = safeSrc;
     img.classList.remove('hidden');
     ph.classList.add('hidden');
     rm.classList.remove('hidden');
@@ -374,12 +357,16 @@ function handlePhotoFile(file) {
 }
 
 function deleteFriend(id, btn) {
-  confirmAction('del_f_' + id, btn, 'Confirm delete?', () => {
-    state.friends = state.friends.filter((f) => f.id !== id);
-    saveState();
-    closeModal('friendDetailModal');
-    renderAll();
-    showToast('Friend removed');
+  confirmAction('del_f_' + id, btn, 'Confirm delete?', async () => {
+    try {
+      await sbFetch(`/friends?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE' });
+      state.friends = state.friends.filter((f) => String(f.id) !== String(id));
+      closeModal('friendDetailModal');
+      renderAll();
+      showToast('Friend removed');
+    } catch (err) {
+      showToast('Could not delete: ' + err.message);
+    }
   });
 }
 
@@ -395,6 +382,15 @@ function renderNotices() {
     btn.classList.toggle('is-active', btn.dataset.cat === noticeCategoryFilter);
   });
 
+  const container = document.getElementById('noticesList');
+  const empty = document.getElementById('noticesEmpty');
+
+  if (isLoading) {
+    empty.classList.add('hidden');
+    container.innerHTML = '<div class="empty-state"><p class="muted small">Loading notices...</p></div>';
+    return;
+  }
+
   const list = state.notices
     .filter((n) => {
       if (noticeCategoryFilter === 'All') return true;
@@ -403,11 +399,8 @@ function renderNotices() {
     })
     .sort((a, b) => {
       if (Boolean(b.pinned) !== Boolean(a.pinned)) return b.pinned ? 1 : -1;
-      return (b.createdAt || 0) - (a.createdAt || 0);
+      return new Date(b.created_at || 0) - new Date(a.created_at || 0);
     });
-
-  const container = document.getElementById('noticesList');
-  const empty = document.getElementById('noticesEmpty');
 
   if (list.length === 0) {
     container.innerHTML = '';
@@ -423,7 +416,7 @@ function renderNotices() {
           <div class="badges">
             <span class="badge ${badgeClass(n.category)}">${escapeHtml(n.category)}</span>
             ${n.pinned ? '<span class="pin-label">Pinned</span>' : ''}
-            <span class="date-text">${formatDate(n.createdAt)}</span>
+            <span class="date-text">${formatDate(n.created_at)}</span>
           </div>
           <h3 class="item-title">${escapeHtml(n.title)}</h3>
         </div>
@@ -442,7 +435,7 @@ function renderNotices() {
 function openNoticeModal(id = '') {
   document.getElementById('noticeForm').reset();
   document.getElementById('noticeError').classList.add('hidden');
-  const existing = id ? state.notices.find((n) => n.id === id) : null;
+  const existing = id ? state.notices.find((n) => String(n.id) === String(id)) : null;
 
   document.getElementById('noticeModalTitle').textContent = existing ? 'Edit Notice' : 'Post a Notice';
   document.getElementById('noticeId').value = existing ? existing.id : '';
@@ -456,21 +449,33 @@ function openNoticeModal(id = '') {
   setTimeout(() => document.getElementById('noticeTitle').focus(), 40);
 }
 
-function togglePinNotice(id) {
-  const n = state.notices.find((x) => x.id === id);
+async function togglePinNotice(id) {
+  const n = state.notices.find((x) => String(x.id) === String(id));
   if (!n) return;
-  n.pinned = !n.pinned;
-  saveState();
-  renderNotices();
-  showToast(n.pinned ? 'Notice pinned to top' : 'Notice unpinned');
+  const nextPinned = !n.pinned;
+  try {
+    await sbFetch(`/notices?id=eq.${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ pinned: nextPinned })
+    });
+    n.pinned = nextPinned;
+    renderNotices();
+    showToast(n.pinned ? 'Notice pinned to top' : 'Notice unpinned');
+  } catch (err) {
+    showToast('Could not update notice: ' + err.message);
+  }
 }
 
 function deleteNotice(id, btn) {
-  confirmAction('del_n_' + id, btn, 'Confirm?', () => {
-    state.notices = state.notices.filter((n) => n.id !== id);
-    saveState();
-    renderAll();
-    showToast('Notice deleted');
+  confirmAction('del_n_' + id, btn, 'Confirm?', async () => {
+    try {
+      await sbFetch(`/notices?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE' });
+      state.notices = state.notices.filter((n) => String(n.id) !== String(id));
+      renderAll();
+      showToast('Notice deleted');
+    } catch (err) {
+      showToast('Could not delete notice: ' + err.message);
+    }
   });
 }
 
@@ -479,15 +484,21 @@ function renderHelp() {
     btn.classList.toggle('is-active', btn.dataset.status === helpStatusFilter);
   });
 
+  const container = document.getElementById('helpList');
+  const empty = document.getElementById('helpEmpty');
+
+  if (isLoading) {
+    empty.classList.add('hidden');
+    container.innerHTML = '<div class="empty-state"><p class="muted small">Loading help requests...</p></div>';
+    return;
+  }
+
   const list = state.help
     .filter((h) => helpStatusFilter === 'all' || h.status === helpStatusFilter)
     .sort((a, b) => {
       if (a.status !== b.status) return a.status === 'open' ? -1 : 1;
-      return (b.createdAt || 0) - (a.createdAt || 0);
+      return new Date(b.created_at || 0) - new Date(a.created_at || 0);
     });
-
-  const container = document.getElementById('helpList');
-  const empty = document.getElementById('helpEmpty');
 
   if (list.length === 0) {
     container.innerHTML = '';
@@ -505,7 +516,7 @@ function renderHelp() {
           <div class="badges">
             <span class="badge ${isResolved ? 'badge-resolved' : 'badge-open'}">${isResolved ? 'Resolved' : 'Open'}</span>
             <span class="badge badge-general">${escapeHtml(h.topic)}</span>
-            <span class="date-text">${formatDate(h.createdAt)}</span>
+            <span class="date-text">${formatDate(h.created_at)}</span>
           </div>
           <div class="inline-actions">
             <button type="button" class="btn btn-outline btn-sm" onclick="toggleHelpStatus('${escapeHtml(h.id)}')">${isResolved ? 'Reopen' : 'Mark Resolved'}</button>
@@ -519,7 +530,7 @@ function renderHelp() {
             ${replies.map((r) => `
               <div class="reply-item">
                 <p>${escapeHtml(r.text)}</p>
-                <p class="date-text">${escapeHtml(r.author || 'Classmate')} · ${formatDate(r.createdAt)}</p>
+                <p class="date-text">${escapeHtml(r.author || 'Classmate')} · ${formatDate(r.created_at)}</p>
               </div>
             `).join('')}
           </div>
@@ -534,37 +545,62 @@ function renderHelp() {
   }).join('');
 }
 
-function toggleHelpStatus(id) {
-  const h = state.help.find((x) => x.id === id);
+async function toggleHelpStatus(id) {
+  const h = state.help.find((x) => String(x.id) === String(id));
   if (!h) return;
-  h.status = h.status === 'resolved' ? 'open' : 'resolved';
-  saveState();
-  renderAll();
-  showToast(h.status === 'resolved' ? 'Marked as resolved' : 'Reopened request');
+  const nextStatus = h.status === 'resolved' ? 'open' : 'resolved';
+  try {
+    await sbFetch(`/help_requests?id=eq.${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status: nextStatus })
+    });
+    h.status = nextStatus;
+    renderAll();
+    showToast(h.status === 'resolved' ? 'Marked as resolved' : 'Reopened request');
+  } catch (err) {
+    showToast('Could not update status: ' + err.message);
+  }
 }
 
 function deleteHelp(id, btn) {
-  confirmAction('del_h_' + id, btn, 'Confirm?', () => {
-    state.help = state.help.filter((h) => h.id !== id);
-    saveState();
-    renderAll();
-    showToast('Request deleted');
+  confirmAction('del_h_' + id, btn, 'Confirm?', async () => {
+    try {
+      await sbFetch(`/help_requests?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE' });
+      state.help = state.help.filter((h) => String(h.id) !== String(id));
+      renderAll();
+      showToast('Request deleted');
+    } catch (err) {
+      showToast('Could not delete request: ' + err.message);
+    }
   });
 }
 
-function submitReply(event, id) {
+async function submitReply(event, id) {
   event.preventDefault();
   const form = event.target;
+  const submitBtn = form.querySelector('button[type="submit"]');
   const author = form.replyAuthor.value.trim() || 'Classmate';
   const text = form.replyText.value.trim();
   if (!text) return;
-  const h = state.help.find((x) => x.id === id);
+  const h = state.help.find((x) => String(x.id) === String(id));
   if (!h) return;
-  if (!Array.isArray(h.replies)) h.replies = [];
-  h.replies.push({ id: uid('r'), author, text, createdAt: Date.now() });
-  saveState();
-  renderHelp();
-  showToast('Reply added');
+
+  submitBtn.disabled = true;
+  try {
+    const rows = await sbFetch('/help_replies', {
+      method: 'POST',
+      headers: { Prefer: 'return=representation' },
+      body: JSON.stringify({ request_id: Number(id), author, text })
+    });
+    if (!Array.isArray(h.replies)) h.replies = [];
+    if (rows && rows[0]) h.replies.push(rows[0]);
+    renderHelp();
+    showToast('Reply added');
+  } catch (err) {
+    showToast('Could not add reply: ' + err.message);
+  } finally {
+    submitBtn.disabled = false;
+  }
 }
 
 function openModal(id) {
@@ -613,12 +649,13 @@ document.getElementById('removePhotoBtn').addEventListener('click', () => {
   syncPhotoPreview();
 });
 
-document.getElementById('friendForm').addEventListener('submit', (e) => {
+document.getElementById('friendForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   const id = document.getElementById('friendId').value;
   const name = document.getElementById('friendName').value.trim();
   const batch = document.getElementById('friendBatch').value.trim();
   const err = document.getElementById('friendError');
+  const submitBtn = e.target.querySelector('button[type="submit"]');
 
   if (!name || !batch) {
     err.textContent = 'Please enter both a name and class/batch.';
@@ -627,8 +664,7 @@ document.getElementById('friendForm').addEventListener('submit', (e) => {
   }
   err.classList.add('hidden');
 
-  const record = {
-    id: id || uid('f'),
+  const payload = {
     name,
     nickname: document.getElementById('friendNickname').value.trim(),
     batch,
@@ -636,20 +672,38 @@ document.getElementById('friendForm').addEventListener('submit', (e) => {
     contact: document.getElementById('friendContact').value.trim(),
     birthday: document.getElementById('friendBirthday').value.trim(),
     bio: document.getElementById('friendBio').value.trim(),
-    photo: currentPhotoData,
-    createdAt: id ? (state.friends.find((x) => x.id === id)?.createdAt || Date.now()) : Date.now()
+    photo: safeImageSrc(currentPhotoData)
   };
 
-  if (id) {
-    state.friends = state.friends.map((x) => (x.id === id ? record : x));
-    showToast('Friend info updated');
-  } else {
-    state.friends.unshift(record);
-    showToast('Friend added to directory');
+  submitBtn.disabled = true;
+  try {
+    if (id) {
+      const rows = await sbFetch(`/friends?id=eq.${encodeURIComponent(id)}`, {
+        method: 'PATCH',
+        headers: { Prefer: 'return=representation' },
+        body: JSON.stringify(payload)
+      });
+      if (rows && rows[0]) {
+        state.friends = state.friends.map((x) => (String(x.id) === String(id) ? rows[0] : x));
+      }
+      showToast('Friend info updated');
+    } else {
+      const rows = await sbFetch('/friends', {
+        method: 'POST',
+        headers: { Prefer: 'return=representation' },
+        body: JSON.stringify(payload)
+      });
+      if (rows && rows[0]) state.friends.unshift(rows[0]);
+      showToast('Friend added to directory');
+    }
+    closeModal('friendModal');
+    renderAll();
+  } catch (error) {
+    err.textContent = 'Could not save friend: ' + error.message;
+    err.classList.remove('hidden');
+  } finally {
+    submitBtn.disabled = false;
   }
-  saveState();
-  closeModal('friendModal');
-  renderAll();
 });
 
 document.querySelectorAll('#noticeFilters .chip').forEach((btn) => {
@@ -659,12 +713,13 @@ document.querySelectorAll('#noticeFilters .chip').forEach((btn) => {
   });
 });
 
-document.getElementById('noticeForm').addEventListener('submit', (e) => {
+document.getElementById('noticeForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   const id = document.getElementById('noticeId').value;
   const title = document.getElementById('noticeTitle').value.trim();
   const body = document.getElementById('noticeBody').value.trim();
   const err = document.getElementById('noticeError');
+  const submitBtn = e.target.querySelector('button[type="submit"]');
 
   if (!title || !body) {
     err.textContent = 'Please enter both a title and a message.';
@@ -673,26 +728,43 @@ document.getElementById('noticeForm').addEventListener('submit', (e) => {
   }
   err.classList.add('hidden');
 
-  const record = {
-    id: id || uid('n'),
+  const payload = {
     title,
     category: document.getElementById('noticeCategory').value,
     author: document.getElementById('noticeAuthor').value.trim() || 'Anonymous',
     body,
-    pinned: document.getElementById('noticePinned').checked,
-    createdAt: id ? (state.notices.find((x) => x.id === id)?.createdAt || Date.now()) : Date.now()
+    pinned: document.getElementById('noticePinned').checked
   };
 
-  if (id) {
-    state.notices = state.notices.map((x) => (x.id === id ? record : x));
-    showToast('Notice updated');
-  } else {
-    state.notices.unshift(record);
-    showToast('Notice posted');
+  submitBtn.disabled = true;
+  try {
+    if (id) {
+      const rows = await sbFetch(`/notices?id=eq.${encodeURIComponent(id)}`, {
+        method: 'PATCH',
+        headers: { Prefer: 'return=representation' },
+        body: JSON.stringify(payload)
+      });
+      if (rows && rows[0]) {
+        state.notices = state.notices.map((x) => (String(x.id) === String(id) ? rows[0] : x));
+      }
+      showToast('Notice updated');
+    } else {
+      const rows = await sbFetch('/notices', {
+        method: 'POST',
+        headers: { Prefer: 'return=representation' },
+        body: JSON.stringify(payload)
+      });
+      if (rows && rows[0]) state.notices.unshift(rows[0]);
+      showToast('Notice posted');
+    }
+    closeModal('noticeModal');
+    renderAll();
+  } catch (error) {
+    err.textContent = 'Could not save notice: ' + error.message;
+    err.classList.remove('hidden');
+  } finally {
+    submitBtn.disabled = false;
   }
-  saveState();
-  closeModal('noticeModal');
-  renderAll();
 });
 
 document.querySelectorAll('#helpFilters .chip').forEach((btn) => {
@@ -702,10 +774,12 @@ document.querySelectorAll('#helpFilters .chip').forEach((btn) => {
   });
 });
 
-document.getElementById('helpForm').addEventListener('submit', (e) => {
+document.getElementById('helpForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   const message = document.getElementById('helpMessage').value.trim();
   const err = document.getElementById('helpError');
+  const submitBtn = e.target.querySelector('button[type="submit"]');
+
   if (!message) {
     err.textContent = 'Please write your question or request before sending.';
     err.classList.remove('hidden');
@@ -713,21 +787,34 @@ document.getElementById('helpForm').addEventListener('submit', (e) => {
   }
   err.classList.add('hidden');
 
-  state.help.unshift({
-    id: uid('h'),
-    name: document.getElementById('helpName').value.trim() || 'Anonymous',
-    topic: document.getElementById('helpTopic').value,
-    message,
-    status: 'open',
-    createdAt: Date.now(),
-    replies: []
-  });
-  saveState();
-  e.target.reset();
-  helpStatusFilter = 'all';
-  renderAll();
-  showToast('Sent to Help Box');
+  submitBtn.disabled = true;
+  try {
+    const rows = await sbFetch('/help_requests', {
+      method: 'POST',
+      headers: { Prefer: 'return=representation' },
+      body: JSON.stringify({
+        name: document.getElementById('helpName').value.trim() || 'Anonymous',
+        topic: document.getElementById('helpTopic').value,
+        message,
+        status: 'open'
+      })
+    });
+    if (rows && rows[0]) {
+      state.help.unshift({ ...rows[0], replies: [] });
+    }
+    e.target.reset();
+    helpStatusFilter = 'all';
+    renderAll();
+    showToast('Sent to Help Box');
+  } catch (error) {
+    err.textContent = 'Could not send request: ' + error.message;
+    err.classList.remove('hidden');
+  } finally {
+    submitBtn.disabled = false;
+  }
 });
+
+document.getElementById('refreshBtn').addEventListener('click', () => loadAllData(true));
 
 document.getElementById('exportBtn').addEventListener('click', () => {
   const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
@@ -744,31 +831,77 @@ document.getElementById('importInput').addEventListener('change', (e) => {
   const file = e.target.files && e.target.files[0];
   if (!file) return;
   const reader = new FileReader();
-  reader.onload = (ev) => {
+  reader.onload = async (ev) => {
     try {
       const data = JSON.parse(ev.target.result);
       if (!Array.isArray(data.friends) || !Array.isArray(data.notices) || !Array.isArray(data.help)) {
         throw new Error('Invalid format');
       }
-      state = data;
-      saveState();
-      renderAll();
-      showToast('Backup imported');
-    } catch {
-      showToast('Could not read that JSON file');
+      if (data.friends.length) {
+        await sbFetch('/friends', {
+          method: 'POST',
+          body: JSON.stringify(
+            data.friends.map((f) => ({
+              name: String(f.name || '').slice(0, 80),
+              nickname: String(f.nickname || '').slice(0, 40),
+              batch: String(f.batch || 'General').slice(0, 40),
+              city: String(f.city || '').slice(0, 60),
+              contact: String(f.contact || '').slice(0, 100),
+              birthday: String(f.birthday || '').slice(0, 30),
+              bio: String(f.bio || '').slice(0, 400),
+              photo: safeImageSrc(f.photo)
+            })).filter((f) => f.name.trim())
+          )
+        });
+      }
+      if (data.notices.length) {
+        await sbFetch('/notices', {
+          method: 'POST',
+          body: JSON.stringify(
+            data.notices.map((n) => ({
+              title: String(n.title || '').slice(0, 100),
+              category: ['General', 'Event', 'Reunion', 'Urgent'].includes(n.category) ? n.category : 'General',
+              author: String(n.author || 'Anonymous').slice(0, 60),
+              body: String(n.body || '').slice(0, 800),
+              pinned: Boolean(n.pinned)
+            })).filter((n) => n.title.trim() && n.body.trim())
+          )
+        });
+      }
+      for (const h of data.help) {
+        if (!String(h.message || '').trim()) continue;
+        const inserted = await sbFetch('/help_requests', {
+          method: 'POST',
+          headers: { Prefer: 'return=representation' },
+          body: JSON.stringify({
+            name: String(h.name || 'Anonymous').slice(0, 60),
+            topic: ['Contact Info', 'Study / Notes', 'Event Help', 'Correction', 'Other'].includes(h.topic) ? h.topic : 'Other',
+            message: String(h.message).slice(0, 600),
+            status: h.status === 'resolved' ? 'resolved' : 'open'
+          })
+        });
+        const reqId = inserted && inserted[0] ? inserted[0].id : null;
+        if (reqId && Array.isArray(h.replies) && h.replies.length) {
+          await sbFetch('/help_replies', {
+            method: 'POST',
+            body: JSON.stringify(
+              h.replies.map((r) => ({
+                request_id: reqId,
+                author: String(r.author || 'Classmate').slice(0, 40),
+                text: String(r.text || '').slice(0, 300)
+              })).filter((r) => r.text.trim())
+            )
+          });
+        }
+      }
+      await loadAllData(false);
+      showToast('Backup imported into Supabase');
+    } catch (err) {
+      showToast('Import failed: ' + err.message);
     }
   };
   reader.readAsText(file);
   e.target.value = '';
-});
-
-document.getElementById('resetBtn').addEventListener('click', function () {
-  confirmAction('reset_demo', this, 'Reset all?', () => {
-    state = clone(DEFAULT_DATA);
-    saveState();
-    renderAll();
-    showToast('Demo data restored');
-  });
 });
 
 ['friendModal', 'friendDetailModal', 'noticeModal'].forEach((id) => {
@@ -787,3 +920,4 @@ document.addEventListener('keydown', (e) => {
 
 setTab('friends');
 renderAll();
+loadAllData(false);
