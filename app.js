@@ -160,20 +160,17 @@ function confirmAction(key, btn, label, onConfirm) {
 }
 
 function setTab(tab) {
-  if (tab === 'admin' && !window.classmateAuth?.isAdmin()) return;
-  if (['friends', 'notices', 'help'].includes(tab) && !window.classmateAuth?.isSignedIn()) { showToast('Please sign in to access the community.'); tab = 'home'; }
+  if (!['home', 'friends', 'notices', 'help'].includes(tab)) tab = 'home';
   activeTab = tab;
-  ['home', 'friends', 'notices', 'help', 'admin'].forEach((t) => {
+  ['home', 'friends', 'notices', 'help'].forEach((t) => {
     const active = t === tab;
     document.getElementById('panel-' + t).classList.toggle('hidden', !active);
     const btn = document.getElementById('tab-' + t);
     btn.classList.toggle('is-active', active);
     btn.setAttribute('aria-selected', String(active));
   });
-
-  document.getElementById('tab-admin').classList.toggle('hidden', !window.classmateAuth?.isAdmin());
   const label = document.getElementById('quickAddLabel');
-  document.getElementById('quickAddBtn').classList.toggle('hidden', tab === 'home' || tab === 'admin' || !window.classmateAuth?.isAdmin());
+  document.getElementById('quickAddBtn').classList.toggle('hidden', tab === 'home');
   if (tab === 'friends') label.textContent = 'Add Friend';
   else if (tab === 'notices') label.textContent = 'Post Notice';
   else label.textContent = 'Ask for Help';
