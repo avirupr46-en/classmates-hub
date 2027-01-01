@@ -282,10 +282,8 @@ function openFriendDetail(id) {
     </div>
 
     <div class="modal-foot modal-foot-split">
-      <button type="button" class="btn btn-text-danger btn-sm" onclick="deleteFriend('${escapeHtml(f.id)}', this)">Delete</button>
       <div class="inline-actions">
         <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('friendDetailModal')">Close</button>
-        <button type="button" class="btn btn-primary btn-sm" onclick="closeModal('friendDetailModal');openFriendModal('${escapeHtml(f.id)}')">Edit Info</button>
       </div>
     </div>
   `;
@@ -422,11 +420,6 @@ function renderNotices() {
           </div>
           <h3 class="item-title">${escapeHtml(n.title)}</h3>
         </div>
-        <div class="inline-actions">
-          <button type="button" class="btn btn-outline btn-sm" onclick="togglePinNotice('${escapeHtml(n.id)}')">${n.pinned ? 'Unpin' : 'Pin'}</button>
-          <button type="button" class="btn btn-outline btn-sm" onclick="openNoticeModal('${escapeHtml(n.id)}')">Edit</button>
-          <button type="button" class="btn btn-outline-danger btn-sm" onclick="deleteNotice('${escapeHtml(n.id)}', this)">Delete</button>
-        </div>
       </div>
       <p class="item-body">${escapeHtml(n.body)}</p>
       <p class="item-author">Posted by ${escapeHtml(n.author || 'Anonymous')}</p>
@@ -522,7 +515,6 @@ function renderHelp() {
           </div>
           <div class="inline-actions">
             <button type="button" class="btn btn-outline btn-sm" onclick="toggleHelpStatus('${escapeHtml(h.id)}')">${isResolved ? 'Reopen' : 'Mark Resolved'}</button>
-            <button type="button" class="btn btn-outline-danger btn-sm" onclick="deleteHelp('${escapeHtml(h.id)}', this)">Delete</button>
           </div>
         </div>
         <p class="item-body">${escapeHtml(h.message)}</p>
