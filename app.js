@@ -30,7 +30,7 @@ async function sbFetch(path, options = {}) {
     ...options,
     headers: {
       apikey: SUPABASE_PUBLISHABLE_KEY,
-      Authorization: 'Bearer ' + (window.classmateAuth?.accessToken() || SUPABASE_PUBLISHABLE_KEY),
+      Authorization: 'Bearer ' + SUPABASE_PUBLISHABLE_KEY,
       'Content-Type': 'application/json',
       ...(options.headers || {})
     }
@@ -65,7 +65,7 @@ async function loadAllData(silent = false) {
   }
   try {
     const [friends, notices, helpRows] = await Promise.all([
-      sbFetch('/friends?select=*&order=created_at.desc'),
+      sbFetch('/friends?select=id,name,nickname,batch,city,bio,photo,created_at&order=created_at.desc'),
       sbFetch('/notices?select=*&order=pinned.desc,created_at.desc'),
       sbFetch('/help_requests?select=*,help_replies(*)&order=created_at.desc')
     ]);
@@ -160,20 +160,17 @@ function confirmAction(key, btn, label, onConfirm) {
 }
 
 function setTab(tab) {
-  if (tab === 'admin' && !window.classmateAuth?.isAdmin()) return;
-  if (['friends', 'notices', 'help'].includes(tab) && !window.classmateAuth?.isSignedIn()) { showToast('Please sign in to access the community.'); tab = 'home'; }
+  if (!['home', 'friends', 'notices', 'help'].includes(tab)) tab = 'home';
   activeTab = tab;
-  ['home', 'friends', 'notices', 'help', 'admin'].forEach((t) => {
+  ['home', 'friends', 'notices', 'help'].forEach((t) => {
     const active = t === tab;
     document.getElementById('panel-' + t).classList.toggle('hidden', !active);
     const btn = document.getElementById('tab-' + t);
     btn.classList.toggle('is-active', active);
     btn.setAttribute('aria-selected', String(active));
   });
-
-  document.getElementById('tab-admin').classList.toggle('hidden', !window.classmateAuth?.isAdmin());
   const label = document.getElementById('quickAddLabel');
-  document.getElementById('quickAddBtn').classList.toggle('hidden', tab === 'home' || tab === 'admin' || !window.classmateAuth?.isAdmin());
+  document.getElementById('quickAddBtn').classList.toggle('hidden', tab === 'home');
   if (tab === 'friends') label.textContent = 'Add Friend';
   else if (tab === 'notices') label.textContent = 'Post Notice';
   else label.textContent = 'Ask for Help';
@@ -285,10 +282,8 @@ function openFriendDetail(id) {
     </div>
 
     <div class="modal-foot modal-foot-split">
-      <button type="button" class="btn btn-text-danger btn-sm" onclick="deleteFriend('${escapeHtml(f.id)}', this)">Delete</button>
       <div class="inline-actions">
         <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('friendDetailModal')">Close</button>
-        <button type="button" class="btn btn-primary btn-sm" onclick="closeModal('friendDetailModal');openFriendModal('${escapeHtml(f.id)}')">Edit Info</button>
       </div>
     </div>
   `;
@@ -425,11 +420,6 @@ function renderNotices() {
           </div>
           <h3 class="item-title">${escapeHtml(n.title)}</h3>
         </div>
-        <div class="inline-actions">
-          <button type="button" class="btn btn-outline btn-sm" onclick="togglePinNotice('${escapeHtml(n.id)}')">${n.pinned ? 'Unpin' : 'Pin'}</button>
-          <button type="button" class="btn btn-outline btn-sm" onclick="openNoticeModal('${escapeHtml(n.id)}')">Edit</button>
-          <button type="button" class="btn btn-outline-danger btn-sm" onclick="deleteNotice('${escapeHtml(n.id)}', this)">Delete</button>
-        </div>
       </div>
       <p class="item-body">${escapeHtml(n.body)}</p>
       <p class="item-author">Posted by ${escapeHtml(n.author || 'Anonymous')}</p>
@@ -525,7 +515,6 @@ function renderHelp() {
           </div>
           <div class="inline-actions">
             <button type="button" class="btn btn-outline btn-sm" onclick="toggleHelpStatus('${escapeHtml(h.id)}')">${isResolved ? 'Reopen' : 'Mark Resolved'}</button>
-            <button type="button" class="btn btn-outline-danger btn-sm" onclick="deleteHelp('${escapeHtml(h.id)}', this)">Delete</button>
           </div>
         </div>
         <p class="item-body">${escapeHtml(h.message)}</p>
@@ -674,8 +663,6 @@ document.getElementById('friendForm').addEventListener('submit', async (e) => {
     nickname: document.getElementById('friendNickname').value.trim(),
     batch,
     city: document.getElementById('friendCity').value.trim(),
-    contact: document.getElementById('friendContact').value.trim(),
-    birthday: document.getElementById('friendBirthday').value.trim(),
     bio: document.getElementById('friendBio').value.trim(),
     photo: safeImageSrc(currentPhotoData)
   };
@@ -851,8 +838,6 @@ document.getElementById('importInput').addEventListener('change', (e) => {
               nickname: String(f.nickname || '').slice(0, 40),
               batch: String(f.batch || 'General').slice(0, 40),
               city: String(f.city || '').slice(0, 60),
-              contact: String(f.contact || '').slice(0, 100),
-              birthday: String(f.birthday || '').slice(0, 30),
               bio: String(f.bio || '').slice(0, 400),
               photo: safeImageSrc(f.photo)
             })).filter((f) => f.name.trim())
@@ -925,35 +910,6 @@ document.addEventListener('keydown', (e) => {
 
 document.getElementById('homeFriendsBtn').addEventListener('click', () => setTab('friends'));
 document.getElementById('homeNoticesBtn').addEventListener('click', () => setTab('notices'));
-document.getElementById('refreshMembersBtn').addEventListener('click', loadAdminDashboard);
-async function loadAdminDashboard() {
-  if (!window.classmateAuth?.isAdmin()) return;
-  document.getElementById('adminFriendsCount').textContent = state.friends.length;
-  document.getElementById('adminNoticesCount').textContent = state.notices.length;
-  document.getElementById('adminHelpCount').textContent = state.help.filter(h => h.status === 'open').length;
-  const list = document.getElementById('adminMembersList');
-  list.textContent = 'Loading members...';
-  try {
-    const members = await sbFetch('/rpc/admin_list_members', {
-      method: 'POST',
-      body: JSON.stringify({})
-    });
-    document.getElementById('adminMembersCount').textContent = members.length;
-    list.innerHTML = members.map(m => '<div class="admin-member"><div><strong>' + escapeHtml(m.display_name || 'Unnamed member') + '</strong><p class="muted tiny">' + escapeHtml(m.email || 'No email') + '</p><p class="muted tiny">' + escapeHtml(m.role) + ' · Joined ' + formatDate(m.created_at) + '</p></div><span class="badge ' + (m.role === 'admin' ? 'badge-event' : 'badge-general') + '">' + escapeHtml(m.role) + '</span></div>').join('') || '<p class="muted small">No registered members found.</p>';
-  } catch (error) { list.innerHTML = '<p class="error-text">Could not load members. Check the database migration and admin role.</p>'; }
-}
-window.addEventListener('classmate-auth-ready', (event) => {
-  const detail = event.detail || {}, signedIn = Boolean(detail.user);
-  document.getElementById('signedInPanel').classList.toggle('hidden', !signedIn);
-  document.getElementById('authForm').classList.toggle('hidden', signedIn);
-  document.getElementById('authModeToggle').classList.toggle('hidden', signedIn);
-  document.getElementById('authSwitchText').classList.toggle('hidden', signedIn);
-  document.getElementById('authHeading').textContent = signedIn ? 'You are signed in' : 'Member sign in';
-  document.getElementById('signedInText').textContent = signedIn ? 'Signed in as ' + (detail.user.email || 'member') + (detail.role === 'admin' ? ' · Administrator' : ' · Member') : '';
-  document.getElementById('tab-admin').classList.toggle('hidden', detail.role !== 'admin');
-  if (signedIn) { loadAllData(false); if (detail.role === 'admin') loadAdminDashboard(); }
-  else { state = { friends: [], notices: [], help: [] }; isLoading = false; renderAll(); }
-  setTab('home');
-});
 renderAll();
 setTab('home');
+loadAllData(false);
