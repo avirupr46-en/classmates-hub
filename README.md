@@ -20,3 +20,13 @@ This app currently uses public-link access (`TO anon, authenticated` RLS policie
 - `index.html` — Page structure and modals
 - `styles.css` — Responsive styling
 - `app.js` — Supabase REST client and UI logic
+
+
+## Private membership upgrade
+The private login and administrator dashboard require `supabase/private-membership.sql`.
+1. Run the SQL migration in Supabase SQL Editor.
+2. Enable the Email provider in Supabase Authentication.
+3. Create your account and verify your email.
+4. Replace `YOUR_ADMIN_EMAIL` in the final SQL statement, uncomment it, and run it once to promote the first administrator.
+5. Add the GitHub Pages URL to Supabase Auth allowed redirect URLs.
+6. Never place a service-role or secret key in frontend code.
