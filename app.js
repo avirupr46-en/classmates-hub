@@ -30,7 +30,7 @@ async function sbFetch(path, options = {}) {
     ...options,
     headers: {
       apikey: SUPABASE_PUBLISHABLE_KEY,
-      Authorization: 'Bearer ' + (window.classmateAuth?.accessToken() || SUPABASE_PUBLISHABLE_KEY),
+      Authorization: 'Bearer ' + SUPABASE_PUBLISHABLE_KEY,
       'Content-Type': 'application/json',
       ...(options.headers || {})
     }
@@ -925,35 +925,6 @@ document.addEventListener('keydown', (e) => {
 
 document.getElementById('homeFriendsBtn').addEventListener('click', () => setTab('friends'));
 document.getElementById('homeNoticesBtn').addEventListener('click', () => setTab('notices'));
-document.getElementById('refreshMembersBtn').addEventListener('click', loadAdminDashboard);
-async function loadAdminDashboard() {
-  if (!window.classmateAuth?.isAdmin()) return;
-  document.getElementById('adminFriendsCount').textContent = state.friends.length;
-  document.getElementById('adminNoticesCount').textContent = state.notices.length;
-  document.getElementById('adminHelpCount').textContent = state.help.filter(h => h.status === 'open').length;
-  const list = document.getElementById('adminMembersList');
-  list.textContent = 'Loading members...';
-  try {
-    const members = await sbFetch('/rpc/admin_list_members', {
-      method: 'POST',
-      body: JSON.stringify({})
-    });
-    document.getElementById('adminMembersCount').textContent = members.length;
-    list.innerHTML = members.map(m => '<div class="admin-member"><div><strong>' + escapeHtml(m.display_name || 'Unnamed member') + '</strong><p class="muted tiny">' + escapeHtml(m.email || 'No email') + '</p><p class="muted tiny">' + escapeHtml(m.role) + ' · Joined ' + formatDate(m.created_at) + '</p></div><span class="badge ' + (m.role === 'admin' ? 'badge-event' : 'badge-general') + '">' + escapeHtml(m.role) + '</span></div>').join('') || '<p class="muted small">No registered members found.</p>';
-  } catch (error) { list.innerHTML = '<p class="error-text">Could not load members. Check the database migration and admin role.</p>'; }
-}
-window.addEventListener('classmate-auth-ready', (event) => {
-  const detail = event.detail || {}, signedIn = Boolean(detail.user);
-  document.getElementById('signedInPanel').classList.toggle('hidden', !signedIn);
-  document.getElementById('authForm').classList.toggle('hidden', signedIn);
-  document.getElementById('authModeToggle').classList.toggle('hidden', signedIn);
-  document.getElementById('authSwitchText').classList.toggle('hidden', signedIn);
-  document.getElementById('authHeading').textContent = signedIn ? 'You are signed in' : 'Member sign in';
-  document.getElementById('signedInText').textContent = signedIn ? 'Signed in as ' + (detail.user.email || 'member') + (detail.role === 'admin' ? ' · Administrator' : ' · Member') : '';
-  document.getElementById('tab-admin').classList.toggle('hidden', detail.role !== 'admin');
-  if (signedIn) { loadAllData(false); if (detail.role === 'admin') loadAdminDashboard(); }
-  else { state = { friends: [], notices: [], help: [] }; isLoading = false; renderAll(); }
-  setTab('home');
-});
 renderAll();
 setTab('home');
+loadAllData(false);
