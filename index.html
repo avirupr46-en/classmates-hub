@@ -53,26 +53,20 @@
             <span>Help Box</span>
             <span id="count-help" class="count-pill">0</span>
           </button>
-          <button type="button" class="tab-btn hidden" data-tab="admin" id="tab-admin" aria-selected="false">Admin Dashboard</button>
         </nav>
       </div>
     </header>
 
     <main class="container main-content">
       <section id="panel-home" class="panel" aria-labelledby="tab-home">
-        <div class="home-hero card"><p class="home-eyebrow">YOUR CLASS. YOUR MEMORIES. YOUR COMMUNITY.</p><h2>Welcome to Classmates Hub</h2><p class="muted">A private space for verified classmates to reconnect, share updates and keep school memories alive.</p><div class="home-actions"><button type="button" class="btn btn-primary" id="homeFriendsBtn">Explore Friends</button><button type="button" class="btn btn-outline" id="homeNoticesBtn">View Notice Board</button></div></div>
-        <div class="auth-layout">
-          <section class="card auth-card"><h2 id="authHeading">Member sign in</h2><p class="muted small" id="authDescription">Sign in to access the private classmates community.</p>
-            <form id="authForm" class="form-stack">
-              <div class="field"><label for="authEmail">Email</label><input id="authEmail" class="input" type="email" autocomplete="email" required maxlength="254" placeholder="you@example.com"></div>
-              <div class="field"><label for="authPassword">Password</label><input id="authPassword" class="input" type="password" autocomplete="current-password" required minlength="8" placeholder="At least 8 characters"></div>
-              <div class="field hidden" id="authNameField"><label for="authName">Display name</label><input id="authName" class="input" maxlength="60" autocomplete="name" placeholder="Your name"></div>
-              <p id="authError" class="error-text hidden" role="alert"></p><button type="button" id="authResend" class="btn btn-outline btn-full hidden">Resend verification email</button><button class="btn btn-primary btn-full" id="authSubmit" type="submit">Sign in</button>
-            </form>
-            <p class="auth-switch"><span id="authSwitchText">New here?</span> <button type="button" class="btn btn-text-danger btn-sm" id="authModeToggle">Create account</button></p>
-            <div id="signedInPanel" class="hidden"><p id="signedInText" class="small"></p><button type="button" class="btn btn-outline" id="signOutBtn">Sign out</button></div>
-          </section>
-          <section class="card home-info"><h3>Inside your community</h3><ul><li>Reconnect with classmates</li><li>Read school and reunion announcements</li><li>Ask for help and share useful replies</li><li>Administrators can manage community content</li></ul><p class="small muted">Membership is subject to administrator approval. Do not post private contact details without the person's permission.</p></section>
+        <div class="home-hero card">
+          <img class="home-photo" src="assets/home-sunset.webp" alt="A peaceful sunset over the school-side landscape" />
+          <div class="home-hero-copy">
+            <p class="home-eyebrow">YOUR CLASS. YOUR MEMORIES. YOUR COMMUNITY.</p>
+            <h2>Welcome to Classmates Hub</h2>
+            <p class="muted">A place to reconnect, share updates and keep school memories alive.</p>
+            <div class="home-actions"><button type="button" class="btn btn-primary" id="homeFriendsBtn">Explore Friends</button><button type="button" class="btn btn-outline" id="homeNoticesBtn">View Notice Board</button></div>
+          </div>
         </div>
       </section>
       <!-- Friends Tab -->
@@ -170,11 +164,6 @@
             </div>
           </div>
         </div>
-      </section>
-      <section id="panel-admin" class="panel hidden" aria-labelledby="tab-admin">
-        <div class="section-row"><div><h2>Admin Dashboard</h2><p class="muted small">Community overview and member access management.</p></div><span class="badge badge-resolved">Administrator</span></div>
-        <div class="admin-stats"><article class="card"><span class="muted small">Friends</span><strong id="adminFriendsCount">—</strong></article><article class="card"><span class="muted small">Notices</span><strong id="adminNoticesCount">—</strong></article><article class="card"><span class="muted small">Open help requests</span><strong id="adminHelpCount">—</strong></article><article class="card"><span class="muted small">Members</span><strong id="adminMembersCount">—</strong></article></div>
-        <div class="card"><div class="section-row"><h3>Member access</h3><button type="button" class="btn btn-outline btn-sm" id="refreshMembersBtn">Refresh members</button></div><p class="muted small">New accounts start as members. Only an existing administrator can promote or suspend access using the secure database policy.</p><div id="adminMembersList" class="stack"><p class="muted small">Sign in as an administrator to load member records.</p></div></div>
       </section>
     </main>
     <footer class="site-footer">
@@ -333,7 +322,6 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="auth.js?v=20270101"></script>
   <script src="app.js"></script>
 </body>
 </html>
