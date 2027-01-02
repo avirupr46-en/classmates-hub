@@ -609,6 +609,8 @@ document.querySelectorAll('.tab-btn').forEach((btn) => {
   btn.addEventListener('click', () => setTab(btn.dataset.tab));
 });
 
+document.getElementById('addFirstFriendBtn').addEventListener('click', () => openFriendModal());
+
 document.getElementById('quickAddBtn').addEventListener('click', () => {
   if (activeTab === 'friends' || activeTab === 'home') openFriendModal();
   else if (activeTab === 'notices') openNoticeModal();
