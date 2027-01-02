@@ -218,7 +218,7 @@ function renderFriends() {
     .filter((f) => {
       if (batch && f.batch !== batch) return false;
       if (!q) return true;
-      return [f.name, f.nickname, f.batch, f.city, f.bio, f.contact].join(' ').toLowerCase().includes(q);
+      return [f.name, f.nickname, f.batch, f.city].join(' ').toLowerCase().includes(q);
     })
     .sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
 
@@ -272,14 +272,7 @@ function openFriendDetail(id) {
 
     <dl class="detail-list">
       <div class="detail-row"><dt>City</dt><dd>${f.city ? escapeHtml(f.city) : '—'}</dd></div>
-      <div class="detail-row"><dt>Contact</dt><dd>${f.contact ? escapeHtml(f.contact) : '—'}</dd></div>
-      <div class="detail-row"><dt>Birthday</dt><dd>${f.birthday ? escapeHtml(f.birthday) : '—'}</dd></div>
     </dl>
-
-    <div class="detail-bio">
-      <p class="detail-bio-label">About / Favorite School Memory</p>
-      <p class="small">${f.bio ? escapeHtml(f.bio) : 'No memory added yet.'}</p>
-    </div>
 
     <div class="modal-foot modal-foot-split">
       <div class="inline-actions">
@@ -301,9 +294,6 @@ function openFriendModal(id = '') {
   document.getElementById('friendNickname').value = existing ? existing.nickname : '';
   document.getElementById('friendBatch').value = existing ? existing.batch : '';
   document.getElementById('friendCity').value = existing ? existing.city : '';
-  document.getElementById('friendContact').value = existing ? existing.contact : '';
-  document.getElementById('friendBirthday').value = existing ? existing.birthday : '';
-  document.getElementById('friendBio').value = existing ? existing.bio : '';
 
   currentPhotoData = existing ? existing.photo || '' : '';
   syncPhotoPreview();
@@ -513,9 +503,7 @@ function renderHelp() {
             <span class="badge badge-general">${escapeHtml(h.topic)}</span>
             <span class="date-text">${formatDate(h.created_at)}</span>
           </div>
-          <div class="inline-actions">
-            <button type="button" class="btn btn-outline btn-sm" onclick="toggleHelpStatus('${escapeHtml(h.id)}')">${isResolved ? 'Reopen' : 'Mark Resolved'}</button>
-          </div>
+          
         </div>
         <p class="item-body">${escapeHtml(h.message)}</p>
         <p class="item-author">Asked by ${escapeHtml(h.name || 'Anonymous')}</p>
@@ -622,7 +610,7 @@ document.querySelectorAll('.tab-btn').forEach((btn) => {
 });
 
 document.getElementById('quickAddBtn').addEventListener('click', () => {
-  if (activeTab === 'friends') openFriendModal();
+  if (activeTab === 'friends' || activeTab === 'home') openFriendModal();
   else if (activeTab === 'notices') openNoticeModal();
   else {
     const el = document.getElementById('helpMessage');
@@ -663,7 +651,6 @@ document.getElementById('friendForm').addEventListener('submit', async (e) => {
     nickname: document.getElementById('friendNickname').value.trim(),
     batch,
     city: document.getElementById('friendCity').value.trim(),
-    bio: document.getElementById('friendBio').value.trim(),
     photo: safeImageSrc(currentPhotoData)
   };
 
