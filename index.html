@@ -85,10 +85,14 @@
 
         <div id="friendsGrid" class="friends-grid"></div>
 
+        <div class="friends-actions">
+          <button id="addFirstFriendBtn" type="button" class="btn btn-primary">+ Add Friend</button>
+        </div>
+
         <div id="friendsEmpty" class="empty-state hidden">
           <p class="empty-title">No school friends found</p>
           <p class="empty-desc">Try a different search or upload a friend's information.</p>
-          <button id="addFirstFriendBtn" type="button" class="btn btn-primary">Add First Friend</button>
+          
         </div>
       </section>
 
@@ -233,7 +237,10 @@
           </div>
         </div>
 
-
+        <div class="field">
+          <label for="friendBio">About / memories</label>
+          <textarea id="friendBio" class="input textarea" rows="3" maxlength="500" placeholder="Add a short introduction or a favourite school memory (optional)"></textarea>
+        </div>
 
         <p id="friendError" class="error-text hidden"></p>
 
