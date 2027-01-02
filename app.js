@@ -247,7 +247,7 @@ function renderFriends() {
       ${f.bio ? `<p class="friend-bio">${escapeHtml(f.bio)}</p>` : ''}
       <div class="friend-foot">
         <span>${f.city ? escapeHtml(f.city) : 'City not added'}</span>
-        <span class="link-label">View details</span>
+        <button type="button" class="btn btn-outline btn-sm" onclick="event.stopPropagation(); openFriendDetail('${escapeHtml(f.id)}')" aria-label="View ${escapeHtml(f.name)}'s profile">View Profile</button>
       </div>
     </article>
   `).join('');
