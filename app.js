@@ -65,7 +65,7 @@ async function loadAllData(silent = false) {
   }
   try {
     const [friends, notices, helpRows] = await Promise.all([
-      sbFetch('/friends?select=id,name,nickname,batch,city,bio,photo,created_at&order=created_at.desc'),
+      sbFetch('/friends?select=id,name,nickname,batch,city,bio,hobbies,photo,created_at&order=created_at.desc'),
       sbFetch('/notices?select=*&order=pinned.desc,created_at.desc'),
       sbFetch('/help_requests?select=*,help_replies(*)&order=created_at.desc')
     ]);
@@ -218,7 +218,7 @@ function renderFriends() {
     .filter((f) => {
       if (batch && f.batch !== batch) return false;
       if (!q) return true;
-      return [f.name, f.nickname, f.batch, f.city].join(' ').toLowerCase().includes(q);
+      return [f.name, f.nickname, f.batch, f.city, f.hobbies].join(' ').toLowerCase().includes(q);
     })
     .sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
 
@@ -273,6 +273,7 @@ function openFriendDetail(id) {
     <dl class="detail-list">
       <div class="detail-row"><dt>City</dt><dd>${f.city ? escapeHtml(f.city) : '—'}</dd></div>
       ${f.bio ? `<div class="detail-row detail-row-block"><dt>About</dt><dd>${escapeHtml(f.bio)}</dd></div>` : ''}
+      ${f.hobbies ? `<div class="detail-row detail-row-block"><dt>Hobbies &amp; Interests</dt><dd>${escapeHtml(f.hobbies)}</dd></div>` : ''}
     </dl>
 
     <div class="modal-foot modal-foot-split">
@@ -296,6 +297,7 @@ function openFriendModal(id = '') {
   document.getElementById('friendBatch').value = existing ? existing.batch : '';
   document.getElementById('friendCity').value = existing ? existing.city : '';
   document.getElementById('friendBio').value = existing ? existing.bio || '' : '';
+  document.getElementById('friendHobbies').value = existing ? existing.hobbies || '' : '';
 
   currentPhotoData = existing ? existing.photo || '' : '';
   syncPhotoPreview();
@@ -656,6 +658,7 @@ document.getElementById('friendForm').addEventListener('submit', async (e) => {
     batch,
     city: document.getElementById('friendCity').value.trim(),
     bio: document.getElementById('friendBio').value.trim(),
+    hobbies: document.getElementById('friendHobbies').value.trim(),
     photo: safeImageSrc(currentPhotoData)
   };
 
@@ -831,6 +834,7 @@ document.getElementById('importInput').addEventListener('change', (e) => {
               batch: String(f.batch || 'General').slice(0, 40),
               city: String(f.city || '').slice(0, 60),
               bio: String(f.bio || '').slice(0, 400),
+              hobbies: String(f.hobbies || '').slice(0, 300),
               photo: safeImageSrc(f.photo)
             })).filter((f) => f.name.trim())
           )
