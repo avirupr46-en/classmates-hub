@@ -58,6 +58,16 @@ function setSyncStatus(text, isError = false) {
   el.style.color = isError ? 'var(--danger)' : '';
 }
 
+function dismissStartupLoader() {
+  const loader = document.getElementById("startupLoader");
+  if (!loader || loader.classList.contains("is-leaving")) return;
+  loader.classList.add("is-leaving");
+  window.setTimeout(() => loader.remove(), 550);
+}
+
+// Safety fallback: never leave the opening screen covering the website indefinitely.
+window.setTimeout(dismissStartupLoader, 12000);
+
 async function loadAllData(silent = false) {
   if (!silent) {
     isLoading = true;
@@ -89,11 +99,13 @@ async function loadAllData(silent = false) {
     isLoading = false;
     setSyncStatus('Connected to Supabase — changes are shared live with everyone.');
     renderAll();
+    dismissStartupLoader();
     if (silent) showToast('Synced latest data');
   } catch (err) {
     isLoading = false;
     setSyncStatus('Could not reach Supabase. Click Refresh to try again.', true);
     renderAll();
+    dismissStartupLoader();
     showToast('Database error: ' + err.message);
   }
 }
