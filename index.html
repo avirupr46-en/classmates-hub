@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Classmates Hub — School Friends, Notice Board &amp; Help Box</title>
   <meta name="description" content="A simple website to upload school friends' profiles, share announcements on the notice board, and ask for help in the help box." />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23186d7d'/%3E%3Ctext x='16' y='21' font-size='16' font-family='sans-serif' font-weight='700' text-anchor='middle' fill='white'%3EC%3C/text%3E%3C/svg%3E" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Ccircle cx=%2732%27 cy=%2732%27 r=%2730%27 fill=%27%23f1dfc4%27 stroke=%27%239a4b25%27 stroke-width=%272%27/%3E%3Cpath d=%27M20 20L32 14L44 20L32 26Z%27 fill=%27%235b2d1b%27/%3E%3Ccircle cx=%2721%27 cy=%2735%27 r=%275%27 fill=%27%239a4b25%27/%3E%3Ccircle cx=%2732%27 cy=%2733%27 r=%275%27 fill=%27%23c66a2b%27/%3E%3Ccircle cx=%2743%27 cy=%2735%27 r=%275%27 fill=%27%2370402a%27/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -16,9 +16,21 @@
     <header class="site-header">
       <div class="container header-inner">
         <div class="header-top">
-          <div class="brand">
-            <h1>Classmates Hub</h1>
-            <p class="subtitle">School friends directory, notice board &amp; help box</p>
+          <div class="brand brand-lockup">
+            <svg class="brand-mark" viewBox="0 0 64 64" role="img" aria-label="Classmates Hub logo">
+              <circle cx="32" cy="32" r="30" fill="#f1dfc4" stroke="#9a4b25" stroke-width="2"/>
+              <path d="M12 30a20 20 0 0 1 40 0" fill="none" stroke="#c66a2b" stroke-width="3" stroke-linecap="round"/>
+              <path d="M20 20 32 14 44 20 32 26Z" fill="#5b2d1b"/>
+              <path d="M24 22v6c5 4 11 4 16 0v-6" fill="#9a4b25"/>
+              <circle cx="21" cy="35" r="5" fill="#9a4b25"/>
+              <circle cx="32" cy="33" r="5" fill="#c66a2b"/>
+              <circle cx="43" cy="35" r="5" fill="#70402a"/>
+              <path d="M12 51c1-8 5-12 9-12s8 4 9 12M23 51c1-9 4-14 9-14s8 5 9 14M34 51c1-8 5-12 9-12s8 4 9 12" fill="#9a4b25" stroke="#5b2d1b" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+            <div class="brand-copy">
+              <h1>Classmates Hub</h1>
+              <p class="subtitle">School friends directory, notice board &amp; help box</p>
+            </div>
           </div>
           <button id="quickAddBtn" type="button" class="btn btn-primary">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
