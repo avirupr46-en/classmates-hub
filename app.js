@@ -272,6 +272,7 @@ function openFriendDetail(id) {
 
     <dl class="detail-list">
       <div class="detail-row"><dt>City</dt><dd>${f.city ? escapeHtml(f.city) : '—'}</dd></div>
+      ${f.bio ? `<div class="detail-row detail-row-block"><dt>About</dt><dd>${escapeHtml(f.bio)}</dd></div>` : ''}
     </dl>
 
     <div class="modal-foot modal-foot-split">
@@ -294,6 +295,7 @@ function openFriendModal(id = '') {
   document.getElementById('friendNickname').value = existing ? existing.nickname : '';
   document.getElementById('friendBatch').value = existing ? existing.batch : '';
   document.getElementById('friendCity').value = existing ? existing.city : '';
+  document.getElementById('friendBio').value = existing ? existing.bio || '' : '';
 
   currentPhotoData = existing ? existing.photo || '' : '';
   syncPhotoPreview();
@@ -653,6 +655,7 @@ document.getElementById('friendForm').addEventListener('submit', async (e) => {
     nickname: document.getElementById('friendNickname').value.trim(),
     batch,
     city: document.getElementById('friendCity').value.trim(),
+    bio: document.getElementById('friendBio').value.trim(),
     photo: safeImageSrc(currentPhotoData)
   };
 
